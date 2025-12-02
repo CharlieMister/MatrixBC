@@ -40,19 +40,19 @@ public class MoreByteBufUtils {
    * @return a buffer compatible with the native
    */
   public static ByteBuf ensureCompatible(ByteBufAllocator alloc, Native nativeStuff, ByteBuf buf) {
-    if (isCompatible(nativeStuff, buf)) {
+    BufferPreference preference = nativeStuff.preferredBufferType();
+    if (isCompatible(preference, buf)) {
       return buf.retain();
     }
 
     // It's not, so we must make a direct copy.
-    ByteBuf newBuf = preferredBuffer(alloc, nativeStuff, buf.readableBytes());
+    ByteBuf newBuf = preferredBuffer(alloc, preference, buf.readableBytes());
     newBuf.writeBytes(buf);
     return newBuf;
   }
 
-  private static boolean isCompatible(Native nativeStuff, ByteBuf buf) {
-    BufferPreference preferred = nativeStuff.preferredBufferType();
-    return switch (preferred) {
+  private static boolean isCompatible(BufferPreference preference, ByteBuf buf) {
+    return switch (preference) {
       case DIRECT_PREFERRED, HEAP_PREFERRED ->
         // The native prefers this type, but doesn't strictly require we provide it.
         true;
@@ -72,7 +72,17 @@ public class MoreByteBufUtils {
    */
   public static ByteBuf preferredBuffer(ByteBufAllocator alloc, Native nativeStuff,
       int initialCapacity) {
-    return switch (nativeStuff.preferredBufferType()) {
+    return preferredBuffer(alloc, nativeStuff.preferredBufferType(), initialCapacity);
+  }
+
+  /**
+   * Variant of {@link #preferredBuffer(ByteBufAllocator, Native, int)} that accepts a resolved
+   * {@link BufferPreference}. This helps avoid computing the preference multiple times in hot
+   * paths.
+   */
+  public static ByteBuf preferredBuffer(ByteBufAllocator alloc, BufferPreference preference,
+      int initialCapacity) {
+    return switch (preference) {
       case HEAP_REQUIRED, HEAP_PREFERRED -> alloc.heapBuffer(initialCapacity);
       case DIRECT_PREFERRED, DIRECT_REQUIRED -> alloc.directBuffer(initialCapacity);
     };

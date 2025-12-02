@@ -46,6 +46,7 @@ import com.velocitypowered.proxy.command.builtin.SendCommand;
 import com.velocitypowered.proxy.command.builtin.ServerCommand;
 import com.velocitypowered.proxy.command.builtin.ShutdownCommand;
 import com.velocitypowered.proxy.command.builtin.VelocityCommand;
+import com.velocitypowered.proxy.component.CoreComponents;
 import com.velocitypowered.proxy.config.VelocityConfiguration;
 import com.velocitypowered.proxy.connection.client.ConnectedPlayer;
 import com.velocitypowered.proxy.connection.player.resourcepack.VelocityResourcePackInfo;
@@ -53,6 +54,8 @@ import com.velocitypowered.proxy.connection.util.ServerListPingHandler;
 import com.velocitypowered.proxy.console.VelocityConsole;
 import com.velocitypowered.proxy.crypto.EncryptionUtils;
 import com.velocitypowered.proxy.event.VelocityEventManager;
+import com.velocitypowered.proxy.matrix.config.MatrixConfig;
+import com.velocitypowered.proxy.matrix.motd.MatrixMotdComponent;
 import com.velocitypowered.proxy.network.ConnectionManager;
 import com.velocitypowered.proxy.plugin.VelocityPluginManager;
 import com.velocitypowered.proxy.plugin.loader.VelocityPluginContainer;
@@ -174,6 +177,8 @@ public class VelocityServer implements ProxyServer, ForwardingAudience {
   private final VelocityScheduler scheduler;
   private final VelocityChannelRegistrar channelRegistrar = new VelocityChannelRegistrar();
   private final ServerListPingHandler serverListPingHandler;
+  private final CoreComponents coreComponents;
+  private final MatrixConfig matrixConfig;
 
   VelocityServer(final ProxyOptions options) {
     pluginManager = new VelocityPluginManager(this);
@@ -184,6 +189,9 @@ public class VelocityServer implements ProxyServer, ForwardingAudience {
     cm = new ConnectionManager(this);
     servers = new ServerMap(this);
     serverListPingHandler = new ServerListPingHandler(this);
+    matrixConfig = MatrixConfig.load();
+    coreComponents = new CoreComponents(this);
+    coreComponents.addPingComponent(new MatrixMotdComponent(this, matrixConfig));
     this.options = options;
   }
 
@@ -466,6 +474,20 @@ public class VelocityServer implements ProxyServer, ForwardingAudience {
 
   public ServerListPingHandler getServerListPingHandler() {
     return serverListPingHandler;
+  }
+
+  /**
+   * Returns the MatrixBC core component registry.
+   */
+  public CoreComponents getCoreComponents() {
+    return coreComponents;
+  }
+
+  /**
+   * Returns the MatrixBC configuration loaded from {@code matrix/motd/matrix.config}.
+   */
+  public MatrixConfig getMatrixConfig() {
+    return matrixConfig;
   }
 
   public boolean isShutdown() {
